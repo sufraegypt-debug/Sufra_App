@@ -129,14 +129,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final topHeight = (constraints.maxHeight * 0.44).clamp(190.0, 380.0);
-            final imageSize = (topHeight * 0.72).clamp(150.0, 250.0);
+            final visualHeight =
+                (constraints.maxHeight * 0.50).clamp(230.0, 430.0);
+            final imageWidth =
+                (constraints.maxWidth * 0.82).clamp(240.0, 340.0);
+            final imageHeight = (visualHeight * 0.90).clamp(200.0, 360.0);
 
             return Column(
               children: [
-                // Upper area: wordmark + full-width curved yellow strip + real image
+                // Upper area: full-width curved yellow strip behind a large hero image
                 SizedBox(
-                  height: topHeight,
+                  height: visualHeight,
                   width: double.infinity,
                   child: Stack(
                     children: [
@@ -160,7 +163,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         itemBuilder: (context, i) => Center(
                           child: _SlideImage(
                             slide: OnboardingCopy.slides[i],
-                            size: imageSize,
+                            width: imageWidth,
+                            height: imageHeight,
                           ),
                         ),
                       ),
@@ -346,16 +350,21 @@ TextStyle _almarai(
     );
 
 class _SlideImage extends StatelessWidget {
-  const _SlideImage({required this.slide, required this.size});
+  const _SlideImage({
+    required this.slide,
+    required this.width,
+    required this.height,
+  });
 
   final OnboardingSlide slide;
-  final double size;
+  final double width;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: size,
-      height: size,
+      width: width,
+      height: height,
       child: slide.isSvg
           ? SvgPicture.asset(slide.imageAsset, fit: BoxFit.contain)
           : Image.asset(slide.imageAsset, fit: BoxFit.contain),
@@ -415,14 +424,14 @@ class _CurvedStripPainter extends CustomPainter {
   final double pageOffset;
 
   static const _poses = <_StripPose>[
-    // Slide 1: gentle wave, centred in upper area
-    _StripPose(0.20, -0.07, 0.16, 0.84, 0.08, 0.88),
+    // Slide 1: gentle wave, ~60% of visual area (~30% of screen) behind big image
+    _StripPose(0.24, -0.06, 0.20, 0.78, 0.07, 0.82),
     // Slide 2: wave shifts up on the left, dips on the right
-    _StripPose(0.14, 0.08, 0.22, 0.88, -0.07, 0.82),
+    _StripPose(0.18, 0.07, 0.26, 0.82, -0.06, 0.76),
     // Slide 3: drops slightly and softens
-    _StripPose(0.22, -0.06, 0.18, 0.90, 0.06, 0.86),
+    _StripPose(0.26, -0.05, 0.22, 0.84, 0.05, 0.80),
     // Slide 4: settles almost flat
-    _StripPose(0.18, -0.02, 0.18, 0.84, 0.02, 0.84),
+    _StripPose(0.22, -0.02, 0.22, 0.78, 0.02, 0.78),
   ];
 
   @override
