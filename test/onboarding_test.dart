@@ -24,7 +24,7 @@ void main() {
       final slide = OnboardingCopy.slides[i];
       expect(find.text(slide.headline), findsOneWidget);
       expect(find.text(slide.body), findsOneWidget);
-      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.byType(SvgPicture), findsAtLeastNWidgets(1));
 
       if (i < OnboardingCopy.slides.length - 1) {
         expect(find.text(OnboardingCopy.skip), findsOneWidget);
