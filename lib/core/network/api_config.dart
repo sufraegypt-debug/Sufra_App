@@ -14,6 +14,7 @@ abstract final class ApiConfig {
 abstract final class ApiEndpoints {
   static const String products = '/products';
   static String product(String idOrSlug) => '/products/$idOrSlug';
+  static const String categories = '/categories';
   static const String pricingCalculate = '/pricing/calculate';
   static const String cart = '/cart';
   static const String cartItems = '/cart/items';

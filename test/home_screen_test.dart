@@ -51,7 +51,21 @@ void main() {
   testWidgets('Home renders hero, section and capped live product cards',
       (WidgetTester tester) async {
     final dio = Dio();
-    dio.httpClientAdapter = FakeDioAdapter((options) => jsonResponse(options, {
+    dio.httpClientAdapter = FakeDioAdapter((options) {
+      if (options.path == '/categories') {
+        return jsonResponse(options, {
+          'success': true,
+          'data': [
+            {
+              'id': 'cat_1',
+              'name': 'Meal Boxes',
+              'nameAr': 'بوكسات الوجبات',
+              'slug': 'meal-boxes',
+            },
+          ],
+        });
+      }
+      return jsonResponse(options, {
           'success': true,
           'data': [
             _product(
@@ -83,13 +97,18 @@ void main() {
                 discountedPrice: 250),
           ],
           'count': 5,
-        }));
+        });
+    });
 
     await tester.pumpWidget(_wrap(ApiClient(dio: dio)));
     await tester.pumpAndSettle();
 
     expect(find.text('بوكس الوجبات اللي يناسب ميزانيتك'), findsOneWidget);
     expect(find.text('ابدأ الطبخ'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -320));
+    await tester.pumpAndSettle();
+
     expect(find.text('المنيو'), findsOneWidget);
     expect(find.text('كل المنيو'), findsOneWidget);
     expect(find.text('حواوشي'), findsOneWidget);
@@ -108,7 +127,10 @@ void main() {
     expect(struckTexts, ['130', '212']);
 
     final carousel = find.byWidgetPredicate(
-      (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+      (w) =>
+          w is ListView &&
+          w.scrollDirection == Axis.horizontal &&
+          w.physics is PageScrollPhysics,
     );
     await tester.drag(carousel, const Offset(1200, 0));
     await tester.pumpAndSettle();

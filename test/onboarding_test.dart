@@ -34,6 +34,7 @@ void main() {
       } else {
         expect(find.text(OnboardingCopy.skip), findsNothing);
         expect(find.text(OnboardingCopy.start), findsOneWidget);
+        expect(find.text(OnboardingCopy.haveAccount), findsOneWidget);
       }
     }
 
@@ -56,19 +57,17 @@ void main() {
     expect(find.text('بوكس الوجبات اللي يناسب ميزانيتك'), findsOneWidget);
   });
 
-  testWidgets('RTL swipe left advances and swipe right goes back',
+  testWidgets('RTL PageView swipe advances and goes back',
       (WidgetTester tester) async {
     final store = InMemoryOnboardingStore();
     await tester.pumpWidget(SufraApp(api: ApiClient(), onboardingStore: store));
     await tester.pumpAndSettle();
 
-    await tester.drag(
-        find.text(OnboardingCopy.slides[0].headline), const Offset(-200, 0));
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text(OnboardingCopy.slides[1].headline), findsOneWidget);
 
-    await tester.drag(
-        find.text(OnboardingCopy.slides[1].headline), const Offset(200, 0));
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text(OnboardingCopy.slides[0].headline), findsOneWidget);
   });
@@ -95,7 +94,7 @@ void main() {
 
     expect(find.text(OnboardingCopy.slides[0].headline), findsNothing);
     expect(store.seen, isFalse);
-    expect(find.byType(NavigationToolbar), findsOneWidget);
+    expect(find.text('الرئيسية'), findsOneWidget);
   });
 
   testWidgets('Respects reduce-motion (no Transform.scale on entrance)',

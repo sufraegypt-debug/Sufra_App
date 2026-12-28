@@ -12,7 +12,11 @@ class AppStrings {
   static AppStrings of(BuildContext context) =>
       AppStrings(AppLocaleController.of(context).value);
 
-  // Home (§5)
+  // Home (§5 & Design revision §2.1)
+  String get greetingHello => isArabic ? 'هالو' : 'Hello';
+  String get greetingGuest => isArabic ? 'بيك' : 'there';
+  String get homeSearchHint =>
+      isArabic ? 'بتدور على إيه؟' : 'What are you looking for?';
   String get homeHeroTitle => isArabic
       ? 'بوكس الوجبات اللي يناسب ميزانيتك'
       : 'Meal kits that fit your budget';

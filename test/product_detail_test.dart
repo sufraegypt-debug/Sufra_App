@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'package:sufra_app/core/network/api_client.dart';
 import 'package:sufra_app/core/network/session_store.dart';
+import 'package:sufra_app/core/widgets/app_shell.dart';
 import 'package:sufra_app/features/onboarding/onboarding_store.dart';
 import 'package:sufra_app/main.dart';
 
@@ -104,7 +104,7 @@ void main() {
 
     expect(sessionStore.readSync(), 'guest_sess_42');
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('2')),
+      find.descendant(of: find.byType(CartIconButton), matching: find.text('2')),
       findsOneWidget,
     );
     expect(find.textContaining('اتضاف للسلة!'), findsOneWidget);

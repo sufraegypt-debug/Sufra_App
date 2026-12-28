@@ -14,6 +14,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radii.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/models/ingredient.dart';
 import '../../data/models/pricing.dart';
@@ -256,10 +257,43 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                _ProductGallery(
-                  images: images,
-                  currentIndex: _galleryIndex,
-                  onPageChanged: (i) => setState(() => _galleryIndex = i),
+                Stack(
+                  children: [
+                    _ProductGallery(
+                      images: images,
+                      currentIndex: _galleryIndex,
+                      onPageChanged: (i) => setState(() => _galleryIndex = i),
+                    ),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              onPressed: () {
+                                if (context.canPop()) {
+                                  context.pop();
+                                } else {
+                                  context.go('/');
+                                }
+                              },
+                              icon: const Icon(
+                                Icons.arrow_back_ios_new,
+                                size: 20,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const Spacer(),
+                            const CartIconButton(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(

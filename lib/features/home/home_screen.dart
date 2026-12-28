@@ -1,7 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/assets.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/network/api_scope.dart';
@@ -11,7 +13,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radii.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/state_views.dart';
+import '../../data/models/category.dart';
 import '../../data/models/product.dart';
 import '../../data/repositories/cart_repository.dart';
 import '../../data/repositories/catalog_repository.dart';
@@ -24,9 +28,16 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+class _HomeData {
+  const _HomeData({required this.products, required this.categories});
+
+  final List<Product> products;
+  final List<CategoryItem> categories;
+}
+
 class _HomeScreenState extends State<HomeScreen> {
   late CatalogRepository _repository;
-  Future<List<Product>>? _future;
+  Future<_HomeData>? _future;
   final _carouselScroll = ScrollController();
   final _menuKey = GlobalKey();
 
@@ -34,7 +45,13 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _repository = CatalogRepository(ApiScope.of(context));
-    _future ??= _repository.fetchHomeProducts();
+    _future ??= _loadHome();
+  }
+
+  Future<_HomeData> _loadHome() async {
+    final products = await _repository.fetchHomeProducts();
+    final categories = await _repository.fetchCategories(products);
+    return _HomeData(products: products, categories: categories);
   }
 
   @override
@@ -44,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _future = _repository.fetchHomeProducts());
+    setState(() => _future = _loadHome());
     await _future;
   }
 
@@ -61,24 +78,33 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      color: AppColors.sufraRed,
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          const SizedBox(height: AppSpacing.screenHorizontal),
-          _HeroCard(strings: strings, onStartCooking: _scrollToMenu),
-          const SizedBox(height: AppSpacing.sectionVerticalMin),
-          KeyedSubtree(key: _menuKey, child: _MenuHeading(strings: strings)),
-          const SizedBox(height: 16),
-          _ProductCarousel(
-            future: _future,
-            strings: strings,
-            onAdd: _addToCart,
-            onRetry: _refresh,
-          ),
-        ],
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        color: AppColors.sufraRed,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            const SizedBox(height: 12),
+            _GreetingRow(strings: strings),
+            const SizedBox(height: 12),
+            _SearchBar(strings: strings),
+            const SizedBox(height: 16),
+            _HeroCard(strings: strings, onStartCooking: _scrollToMenu),
+            const SizedBox(height: 20),
+            _CategoriesSection(future: _future, isArabic: strings.isArabic),
+            const SizedBox(height: AppSpacing.sectionVerticalMin),
+            KeyedSubtree(key: _menuKey, child: _MenuHeading(strings: strings)),
+            const SizedBox(height: 16),
+            _ProductCarousel(
+              future: _future,
+              strings: strings,
+              onAdd: _addToCart,
+              onRetry: _refresh,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -236,14 +262,14 @@ class _ProductCarousel extends StatelessWidget {
     required this.onRetry,
   });
 
-  final Future<List<Product>>? future;
+  final Future<_HomeData>? future;
   final AppStrings strings;
   final ValueChanged<Product> onAdd;
   final Future<void> Function() onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Product>>(
+    return FutureBuilder<_HomeData>(
       future: future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -255,7 +281,7 @@ class _ProductCarousel extends StatelessWidget {
             child: StateViews.error(onRetry: onRetry),
           );
         }
-        final products = snapshot.data!;
+        final products = snapshot.data!.products;
         if (products.isEmpty) return StateViews.empty;
 
         return SizedBox(
@@ -458,6 +484,198 @@ class _AddButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _GreetingRow extends StatelessWidget {
+  const _GreetingRow({required this.strings});
+
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.screenHorizontal,
+      ),
+      child: Row(
+        children: [
+          InkWell(
+            onTap: () => context.go('/account'),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.sufraRed.withValues(alpha: 0.08),
+                border: Border.all(
+                  color: AppColors.sufraRed.withValues(alpha: 0.35),
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(
+                Icons.person_outline,
+                size: 22,
+                color: AppColors.sufraRed,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '${strings.greetingHello} ',
+                  style: AppTypography.arabic(
+                    14,
+                    weight: FontWeight.w500,
+                    color: AppColors.inkSoft,
+                  ),
+                ),
+                TextSpan(
+                  text: strings.greetingGuest,
+                  style: AppTypography.arabic(
+                    14,
+                    weight: FontWeight.w800,
+                    color: AppColors.sufraRed,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          const CartIconButton(),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.strings});
+
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.screenHorizontal,
+      ),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => context.go('/menu'),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0xFFEDEDED)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.search_outlined,
+                  size: 22,
+                  color: AppColors.mutedLight,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  strings.homeSearchHint,
+                  style: AppTypography.arabic(
+                    14,
+                    color: AppColors.mutedLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoriesSection extends StatelessWidget {
+  const _CategoriesSection({required this.future, required this.isArabic});
+
+  final Future<_HomeData>? future;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<_HomeData>(
+      future: future,
+      builder: (context, snapshot) {
+        final categories = snapshot.data?.categories ?? const <CategoryItem>[];
+        if (categories.isEmpty) return const SizedBox.shrink();
+
+        return SizedBox(
+          height: 120,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenHorizontal,
+            ),
+            itemCount: categories.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              final cat = categories[index];
+              return InkWell(
+                borderRadius: AppRadii.cardRadius,
+                onTap: () => context.go('/menu'),
+                child: SizedBox(
+                  width: 88,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 88,
+                        height: 88,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.sufraYellow,
+                          borderRadius: AppRadii.cardRadius,
+                        ),
+                        child: cat.imageUrl != null && cat.imageUrl!.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: cat.imageUrl!,
+                                fit: BoxFit.contain,
+                                errorWidget: (_, _, _) => SvgPicture.asset(
+                                  AppAssets.iconMeal,
+                                  fit: BoxFit.contain,
+                                ),
+                              )
+                            : SvgPicture.asset(
+                                AppAssets.iconMeal,
+                                fit: BoxFit.contain,
+                              ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        cat.displayName(isArabic),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.arabic(
+                          12,
+                          weight: FontWeight.w600,
+                          color: AppColors.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

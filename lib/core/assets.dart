@@ -24,6 +24,7 @@ abstract final class AppAssets {
   static const String mockupBox = 'assets/illustrations/MockupBox.svg';
   static const String stickerMockup = 'assets/illustrations/StickerMockup.svg';
   static const String pattern = 'assets/illustrations/pattern.svg';
+  static const String sufraWeekly = 'assets/illustrations/SufraWeekly.svg';
 
   static const String onboardingAiCam = 'assets/illustrations/sus/ai-cam.svg';
   static const String onboardingDeskOrganizer =
