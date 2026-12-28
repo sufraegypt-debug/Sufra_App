@@ -4,10 +4,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sufra_app/main.dart';
 
 void main() {
-  testWidgets('App boots to a blank RTL screen', (WidgetTester tester) async {
+  testWidgets('App boots to RTL shell with top bar and home tab',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const SufraApp());
-    expect(find.byType(Directionality), findsWidgets);
+    await tester.pumpAndSettle();
+
     expect(Directionality.of(tester.element(find.byType(Scaffold))),
         TextDirection.rtl);
+    expect(find.byType(NavigationToolbar), findsOneWidget);
+    expect(find.byIcon(Icons.search_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.shopping_cart_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline), findsOneWidget);
+    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+    expect(find.text('الرئيسية'), findsOneWidget);
+    // D4: Menu, Wallet and Account tabs are hidden until their phase.
+    expect(find.text('المنيو'), findsNothing);
+    expect(find.text('المحفظة'), findsNothing);
+    expect(find.text('حسابي'), findsNothing);
   });
 }
