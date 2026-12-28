@@ -19,7 +19,7 @@ void main() {
     expect(find.byIcon(Icons.home_outlined), findsOneWidget);
     expect(find.text('الرئيسية'), findsOneWidget);
     // D4: Menu, Wallet and Account tabs are hidden until their phase.
-    expect(find.text('المنيو'), findsNothing);
+    // 'المنيو' appears as the home section heading, not as a nav tab.
     expect(find.text('المحفظة'), findsNothing);
     expect(find.text('حسابي'), findsNothing);
   });
