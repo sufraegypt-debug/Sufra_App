@@ -1,16 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core/localization/app_strings.dart';
+import 'core/network/api_client.dart';
+import 'core/network/api_scope.dart';
+import 'core/network/session_store.dart';
+import 'core/network/token_store.dart';
 import 'core/router/app_router.dart';
 import 'core/state/cart_count.dart';
 import 'core/theme/app_theme.dart';
 
-void main() {
-  runApp(const SufraApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final sessionStore = PrefsSessionStore();
+  await sessionStore.init();
+  final api = ApiClient(
+    tokenStore: SecureTokenStore(),
+    sessionStore: sessionStore,
+  );
+  runApp(SufraApp(api: api));
 }
 
 class SufraApp extends StatefulWidget {
-  const SufraApp({super.key});
+  const SufraApp({super.key, required this.api});
+
+  final ApiClient api;
 
   @override
   State<SufraApp> createState() => _SufraAppState();
@@ -29,17 +42,20 @@ class _SufraAppState extends State<SufraApp> {
 
   @override
   Widget build(BuildContext context) {
-    return AppLocaleController(
-      notifier: _locale,
-      child: CartCountController(
-        notifier: _cartCount,
-        child: MaterialApp.router(
-          title: 'سفرة / Sufra',
-          theme: AppTheme.light,
-          routerConfig: appRouter,
-          builder: (context, child) => Directionality(
-            textDirection: AppLocaleController.directionOf(context),
-            child: child!,
+    return ApiScope(
+      api: widget.api,
+      child: AppLocaleController(
+        notifier: _locale,
+        child: CartCountController(
+          notifier: _cartCount,
+          child: MaterialApp.router(
+            title: 'سفرة / Sufra',
+            theme: AppTheme.light,
+            routerConfig: appRouter,
+            builder: (context, child) => Directionality(
+              textDirection: AppLocaleController.directionOf(context),
+              child: child!,
+            ),
           ),
         ),
       ),

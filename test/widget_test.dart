@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:sufra_app/core/network/api_client.dart';
 import 'package:sufra_app/main.dart';
 
 void main() {
   testWidgets('App boots to RTL shell with top bar and home tab',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const SufraApp());
+    await tester.pumpWidget(SufraApp(api: ApiClient()));
     await tester.pumpAndSettle();
 
     expect(Directionality.of(tester.element(find.byType(Scaffold))),
