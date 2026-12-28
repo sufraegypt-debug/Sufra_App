@@ -95,7 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 20),
             _CategoriesSection(future: _future, isArabic: strings.isArabic),
             const SizedBox(height: AppSpacing.sectionVerticalMin),
-            KeyedSubtree(key: _menuKey, child: _MenuHeading(strings: strings)),
+            KeyedSubtree(
+              key: _menuKey,
+              child: _MenuHeading(strings: strings),
+            ),
             const SizedBox(height: 16),
             _ProductCarousel(
               future: _future,
@@ -229,9 +232,8 @@ class _MenuHeading extends StatelessWidget {
             borderRadius: AppRadii.chipRadius,
             child: InkWell(
               borderRadius: AppRadii.chipRadius,
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(strings.comingSoon)),
-              ),
+              onTap: () => ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(strings.comingSoon))),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -327,12 +329,14 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tileColor =
-        _tileIsYellow ? AppColors.sufraYellow : AppColors.sufraRed;
-    final badgeColor =
-        _tileIsYellow ? AppColors.sufraRed : AppColors.sufraYellow;
-    final badgeTextColor =
-        _tileIsYellow ? AppColors.surface : AppColors.ink;
+    final tileColor = _tileIsYellow
+        ? AppColors.sufraYellow
+        : AppColors.sufraRed;
+
+    final badgeColor = _tileIsYellow
+        ? AppColors.sufraRed
+        : AppColors.sufraYellow;
+    final badgeTextColor = _tileIsYellow ? AppColors.surface : AppColors.ink;
     final badge = product.discountBadge;
 
     return Material(
@@ -588,10 +592,7 @@ class _SearchBar extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   strings.homeSearchHint,
-                  style: AppTypography.arabic(
-                    14,
-                    color: AppColors.mutedLight,
-                  ),
+                  style: AppTypography.arabic(14, color: AppColors.mutedLight),
                 ),
               ],
             ),
