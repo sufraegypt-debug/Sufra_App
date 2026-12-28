@@ -9,6 +9,7 @@ import 'core/network/token_store.dart';
 import 'core/router/app_router.dart';
 import 'core/state/cart_count.dart';
 import 'core/theme/app_theme.dart';
+import 'data/repositories/cart_repository.dart';
 import 'features/onboarding/onboarding_store.dart';
 
 void main() async {
@@ -60,6 +61,16 @@ class _SufraAppState extends State<SufraApp> {
       onboardingGate: _onboardingGate,
       initialLocation: widget.initialLocation,
     );
+    _restoreCartCount();
+  }
+
+  Future<void> _restoreCartCount() async {
+    try {
+      final cart = await CartRepository(widget.api).fetchCart();
+      if (mounted) _cartCount.value = cart.itemCount;
+    } catch (_) {
+      // Best-effort badge restore on launch; offline starts at 0.
+    }
   }
 
   @override

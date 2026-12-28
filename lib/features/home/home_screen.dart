@@ -3,13 +3,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/app_strings.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/network/api_scope.dart';
+import '../../core/network/money_parser.dart';
+import '../../core/state/cart_count.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radii.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/models/product.dart';
+import '../../data/repositories/cart_repository.dart';
 import '../../data/repositories/catalog_repository.dart';
 
 /// Home screen from §4.4 and §5. Products come only from GET /products (§7.1).
@@ -71,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _ProductCarousel(
             future: _future,
             strings: strings,
-            onAdd: _showAddComingSoon,
+            onAdd: _addToCart,
             onRetry: _refresh,
           ),
         ],
@@ -79,10 +83,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showAddComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppStrings.of(context).comingSoon)),
-    );
+  Future<void> _addToCart(Product product) async {
+    final strings = AppStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final cartCount = CartCountController.maybeOf(context);
+    try {
+      final cart = await CartRepository(ApiScope.of(context))
+          .addToCart(productId: product.id);
+      if (!mounted) return;
+      cartCount?.value = cart.itemCount;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('${strings.addedToCart}\n${strings.cartSavedNote}'),
+        ),
+      );
+    } on ApiNetworkException {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(strings.networkError)));
+    } on ApiException {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(strings.cartAddFailed)));
+    }
   }
 }
 
@@ -217,7 +238,7 @@ class _ProductCarousel extends StatelessWidget {
 
   final Future<List<Product>>? future;
   final AppStrings strings;
-  final VoidCallback onAdd;
+  final ValueChanged<Product> onAdd;
   final Future<void> Function() onRetry;
 
   @override
@@ -274,7 +295,7 @@ class _ProductCard extends StatelessWidget {
   final Product product;
   final int index;
   final AppStrings strings;
-  final VoidCallback onAdd;
+  final ValueChanged<Product> onAdd;
 
   bool get _tileIsYellow => index.isEven;
 
@@ -373,7 +394,7 @@ class _ProductCard extends StatelessWidget {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: _format(product.displayPrice),
+                            text: MoneyParser.format(product.displayPrice),
                             style: AppTypography.latin(
                               20,
                               weight: FontWeight.w700,
@@ -397,7 +418,7 @@ class _ProductCard extends StatelessWidget {
                   if (product.hasDiscount) ...[
                     const SizedBox(width: 6),
                     Text(
-                      _format(product.basePrice),
+                      MoneyParser.format(product.basePrice),
                       style: AppTypography.latin(
                         14,
                         color: AppColors.sufraRed,
@@ -405,7 +426,7 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ],
                   const Spacer(),
-                  _AddButton(onTap: onAdd),
+                  _AddButton(onTap: () => onAdd(product)),
                 ],
               ),
             ],
@@ -414,9 +435,6 @@ class _ProductCard extends StatelessWidget {
       ),
     );
   }
-
-  static String _format(double value) =>
-      value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
 }
 
 class _AddButton extends StatelessWidget {

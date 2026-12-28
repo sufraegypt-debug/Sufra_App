@@ -4,6 +4,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/onboarding/onboarding_store.dart';
 import '../../features/placeholder/coming_soon_screen.dart';
+import '../../features/product/product_detail_screen.dart';
 import '../widgets/app_shell.dart';
 
 /// Builds the app router with the per-install onboarding gate (task 7 §2–3).
@@ -31,7 +32,9 @@ GoRouter createAppRouter({
             ),
             GoRoute(
               path: '/product/:slug',
-              builder: (context, state) => const ComingSoonScreen(),
+              builder: (context, state) => ProductDetailScreen(
+                slug: state.pathParameters['slug'] ?? '',
+              ),
             ),
             GoRoute(
               path: '/menu',

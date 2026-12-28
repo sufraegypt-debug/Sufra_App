@@ -19,4 +19,7 @@ abstract final class MoneyParser {
     final parsed = parse(value);
     return parsed?.round();
   }
+
+  static String format(double value) =>
+      value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
 }

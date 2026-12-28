@@ -8,9 +8,8 @@ class CartCountController extends InheritedNotifier<ValueNotifier<int>> {
     required super.child,
   }) : super(notifier: notifier);
 
-  static ValueNotifier<int> of(BuildContext context) {
-    final controller =
-        context.dependOnInheritedWidgetOfExactType<CartCountController>();
-    return controller!.notifier!;
-  }
+  static ValueNotifier<int>? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CartCountController>()?.notifier;
+
+  static ValueNotifier<int> of(BuildContext context) => maybeOf(context)!;
 }
