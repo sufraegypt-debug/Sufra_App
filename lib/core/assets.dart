@@ -26,6 +26,10 @@ abstract final class AppAssets {
   static const String pattern = 'assets/illustrations/pattern.svg';
   static const String sufraWeekly = 'assets/illustrations/SufraWeekly.svg';
 
+  static const String onboardingIngredients = 'assets/images/ingredients.png';
+  static const String onboardingWalletPhoto = 'assets/images/wallet.png';
+  static const String onboardingMealPlate = 'assets/images/meal_plate.png';
+
   static const String onboardingAiCam = 'assets/illustrations/sus/ai-cam.svg';
   static const String onboardingDeskOrganizer =
       'assets/illustrations/sus/desk and cable organizer.svg';

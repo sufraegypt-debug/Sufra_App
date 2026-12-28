@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter_svg/flutter_svg.dart';
@@ -13,13 +12,9 @@ import '../../core/theme/app_typography.dart';
 import 'onboarding_slides.dart';
 import 'onboarding_store.dart';
 
-/// Rebuilt onboarding (§1.2–§1.6):
-/// - Small red Sufra wordmark in top corner (64 wide).
-/// - Top ~42% white area with 3 rotated #FFEB3B rounded rectangles behind the
-///   photo cutout, interpolating smoothly from PageController offset.
-/// - Placeholders for the 3 outstanding transparent brand PNGs (§1.2b).
-/// - Locked Almarai typography (§1.4) on white below the shapes.
-/// - Slides 1–3: التالي pill + تخطي beside it; Slide 4: stacked CTAs.
+/// Onboarding with a single continuous edge-to-edge curved yellow strip
+/// in the upper third, real imagery from Public/ centred on the strip,
+/// locked Almarai typography, and two stacked CTAs on slide 4.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
@@ -126,7 +121,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final shapeOffset = reduceMotion ? _index.toDouble() : _pageOffset;
+    final stripOffset = reduceMotion ? _index.toDouble() : _pageOffset;
     final slide = OnboardingCopy.slides[_index];
 
     return Scaffold(
@@ -134,17 +129,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final topHeight = (constraints.maxHeight * 0.42).clamp(180.0, 360.0);
-            final cutoutWidth = (constraints.maxWidth * 0.60).clamp(160.0, 260.0);
+            final topHeight = (constraints.maxHeight * 0.44).clamp(190.0, 380.0);
+            final imageSize = (topHeight * 0.72).clamp(150.0, 250.0);
 
             return Column(
               children: [
-                // Top area: wordmark + 3 continuous yellow shapes + photo cutout
+                // Upper area: wordmark + full-width curved yellow strip + real image
                 SizedBox(
                   height: topHeight,
                   width: double.infinity,
                   child: Stack(
                     children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _CurvedStripPainter(pageOffset: stripOffset),
+                        ),
+                      ),
                       Positioned(
                         top: 12,
                         right: 16,
@@ -153,32 +153,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           child: SvgPicture.asset(AppAssets.brandLogoRed),
                         ),
                       ),
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _ConfettiShapesPainter(
-                            pageOffset: shapeOffset,
-                          ),
-                        ),
-                      ),
-                      // Invisible PageView across the top & middle for swiping,
-                      // with cross-fading cutout over the yellow shapes.
                       PageView.builder(
                         controller: _pageController,
                         itemCount: OnboardingCopy.slides.length,
                         onPageChanged: (i) => setState(() => _index = i),
                         itemBuilder: (context, i) => Center(
-                          child: _PhotoCutout(
-                            slideIndex: i,
+                          child: _SlideImage(
                             slide: OnboardingCopy.slides[i],
-                            width: cutoutWidth,
-                            height: topHeight * 0.84,
+                            size: imageSize,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                // Text area on white — nothing sits on yellow (§1.2)
+                // Text area on white
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -356,54 +345,20 @@ TextStyle _almarai(
       letterSpacing: 0,
     );
 
-/// Photo cutout slot over the yellow shapes (§1.2, §1.2b).
-/// Slides 1, 2 and 4 await the 3 transparent PNGs from the owner's asset set;
-/// Slide 3 uses SufraWallet.svg.
-class _PhotoCutout extends StatelessWidget {
-  const _PhotoCutout({
-    required this.slideIndex,
-    required this.slide,
-    required this.width,
-    required this.height,
-  });
+class _SlideImage extends StatelessWidget {
+  const _SlideImage({required this.slide, required this.size});
 
-  final int slideIndex;
   final OnboardingSlide slide;
-  final double width;
-  final double height;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    // Slide 3 (index 2): SufraWallet.svg exists in assets.
-    if (slideIndex == 2) {
-      return SizedBox(
-        width: width,
-        height: height,
-        child: SvgPicture.asset(
-          slide.imageAsset,
-          fit: BoxFit.contain,
-        ),
-      );
-    }
-
-    // Slides 1, 2, 4: clean transparent-slot placeholder until the 3 brand
-    // PNGs (woman with bag, open kraft box, delivery rider) are supplied.
-    final icon = switch (slideIndex) {
-      0 => Icons.inventory_2_outlined,
-      1 => Icons.tune_outlined,
-      _ => Icons.delivery_dining_outlined,
-    };
-
     return SizedBox(
-      width: width,
-      height: height,
-      child: Center(
-        child: Icon(
-          icon,
-          size: math.min(width, height) * 0.45,
-          color: AppColors.inkSoft.withValues(alpha: 0.75),
-        ),
-      ),
+      width: size,
+      height: size,
+      child: slide.isSvg
+          ? SvgPicture.asset(slide.imageAsset, fit: BoxFit.contain)
+          : Image.asset(slide.imageAsset, fit: BoxFit.contain),
     );
   }
 }
@@ -434,87 +389,88 @@ class _PageDots extends StatelessWidget {
   }
 }
 
-class _RectPose {
-  const _RectPose(this.cx, this.cy, this.w, this.h, this.angleDeg);
+class _StripPose {
+  const _StripPose(
+    this.topLeftY,
+    this.topWave,
+    this.topRightY,
+    this.botLeftY,
+    this.botWave,
+    this.botRightY,
+  );
 
-  final double cx;
-  final double cy;
-  final double w;
-  final double h;
-  final double angleDeg;
+  final double topLeftY;
+  final double topWave;
+  final double topRightY;
+  final double botLeftY;
+  final double botWave;
+  final double botRightY;
 }
 
-/// Three overlapping rotated #FFEB3B rounded rectangles behind the cutout (§1.2, §1.3).
-class _ConfettiShapesPainter extends CustomPainter {
-  const _ConfettiShapesPainter({required this.pageOffset});
+/// One wide yellow strip spanning the full screen width edge-to-edge,
+/// with soft curved top and bottom edges, interpolating across 4 poses.
+class _CurvedStripPainter extends CustomPainter {
+  const _CurvedStripPainter({required this.pageOffset});
 
   final double pageOffset;
 
-  static const _arrangements = <List<_RectPose>>[
-    // Slide 1: high and tight
-    [
-      _RectPose(0.42, 0.42, 0.34, 0.36, -12),
-      _RectPose(0.58, 0.46, 0.32, 0.34, 14),
-      _RectPose(0.50, 0.58, 0.36, 0.28, -5),
-    ],
-    // Slide 2: spread and rotate the other way
-    [
-      _RectPose(0.36, 0.48, 0.36, 0.34, 15),
-      _RectPose(0.62, 0.40, 0.34, 0.36, -16),
-      _RectPose(0.48, 0.60, 0.38, 0.28, 8),
-    ],
-    // Slide 3: drop and overlap more
-    [
-      _RectPose(0.45, 0.54, 0.36, 0.36, -8),
-      _RectPose(0.55, 0.58, 0.34, 0.34, 11),
-      _RectPose(0.50, 0.64, 0.32, 0.30, -14),
-    ],
-    // Slide 4: settle almost flat
-    [
-      _RectPose(0.42, 0.50, 0.35, 0.32, -3),
-      _RectPose(0.58, 0.52, 0.35, 0.32, 4),
-      _RectPose(0.50, 0.58, 0.38, 0.26, -1),
-    ],
+  static const _poses = <_StripPose>[
+    // Slide 1: gentle wave, centred in upper area
+    _StripPose(0.20, -0.07, 0.16, 0.84, 0.08, 0.88),
+    // Slide 2: wave shifts up on the left, dips on the right
+    _StripPose(0.14, 0.08, 0.22, 0.88, -0.07, 0.82),
+    // Slide 3: drops slightly and softens
+    _StripPose(0.22, -0.06, 0.18, 0.90, 0.06, 0.86),
+    // Slide 4: settles almost flat
+    _StripPose(0.18, -0.02, 0.18, 0.84, 0.02, 0.84),
   ];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final clamped = pageOffset.clamp(0.0, (_arrangements.length - 1).toDouble());
+    final clamped = pageOffset.clamp(0.0, (_poses.length - 1).toDouble());
     final low = clamped.floor();
     final high = clamped.ceil();
     final t = clamped - low;
 
-    final a0 = _arrangements[low];
-    final a1 = _arrangements[high];
+    final p0 = _poses[low];
+    final p1 = _poses[high];
+
+    final topLeftY = lerpDouble(p0.topLeftY, p1.topLeftY, t)! * size.height;
+    final topWave = lerpDouble(p0.topWave, p1.topWave, t)! * size.height;
+    final topRightY = lerpDouble(p0.topRightY, p1.topRightY, t)! * size.height;
+    final botLeftY = lerpDouble(p0.botLeftY, p1.botLeftY, t)! * size.height;
+    final botWave = lerpDouble(p0.botWave, p1.botWave, t)! * size.height;
+    final botRightY = lerpDouble(p0.botRightY, p1.botRightY, t)! * size.height;
+
+    final path = Path()
+      ..moveTo(0, topLeftY)
+      ..cubicTo(
+        size.width * 0.33,
+        topLeftY + topWave,
+        size.width * 0.66,
+        topRightY - topWave,
+        size.width,
+        topRightY,
+      )
+      ..lineTo(size.width, botRightY)
+      ..cubicTo(
+        size.width * 0.66,
+        botRightY + botWave,
+        size.width * 0.33,
+        botLeftY - botWave,
+        0,
+        botLeftY,
+      )
+      ..close();
 
     final paint = Paint()
       ..color = AppColors.sufraYellow
       ..style = PaintingStyle.fill;
 
-    for (var i = 0; i < 3; i++) {
-      final p0 = a0[i];
-      final p1 = a1[i];
-      final cx = lerpDouble(p0.cx, p1.cx, t)! * size.width;
-      final cy = lerpDouble(p0.cy, p1.cy, t)! * size.height;
-      final w = lerpDouble(p0.w, p1.w, t)! * size.width;
-      final h = lerpDouble(p0.h, p1.h, t)! * size.height;
-      final angle = lerpDouble(p0.angleDeg, p1.angleDeg, t)! * (math.pi / 180);
-
-      canvas.save();
-      canvas.translate(cx, cy);
-      canvas.rotate(angle);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset.zero, width: w, height: h),
-          const Radius.circular(20),
-        ),
-        paint,
-      );
-      canvas.restore();
-    }
+    canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(_ConfettiShapesPainter oldDelegate) =>
+  bool shouldRepaint(_CurvedStripPainter oldDelegate) =>
       oldDelegate.pageOffset != pageOffset;
 }
