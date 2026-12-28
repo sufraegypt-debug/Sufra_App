@@ -13,4 +13,7 @@ abstract final class AppColors {
   static const Color mutedLight = Color(0xFF6B6B6B);
   static const Color line = Color(0xFFE8E8E8);
   static const Color surface = Color(0xFFFFFFFF);
+
+  /// Idle page dot from the task 7 onboarding spec (§4).
+  static const Color onboardingDotIdle = Color(0xFFD9D9D9);
 }

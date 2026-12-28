@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/localization/app_strings.dart';
@@ -8,22 +9,35 @@ import 'core/network/token_store.dart';
 import 'core/router/app_router.dart';
 import 'core/state/cart_count.dart';
 import 'core/theme/app_theme.dart';
+import 'features/onboarding/onboarding_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sessionStore = PrefsSessionStore();
   await sessionStore.init();
+  final onboardingStore = PrefsOnboardingStore();
+  await onboardingStore.init();
   final api = ApiClient(
     tokenStore: SecureTokenStore(),
     sessionStore: sessionStore,
   );
-  runApp(SufraApp(api: api));
+  runApp(SufraApp(
+    api: api,
+    onboardingStore: onboardingStore,
+  ));
 }
 
 class SufraApp extends StatefulWidget {
-  const SufraApp({super.key, required this.api});
+  const SufraApp({
+    super.key,
+    required this.api,
+    this.onboardingStore,
+    this.initialLocation,
+  });
 
   final ApiClient api;
+  final OnboardingStore? onboardingStore;
+  final String? initialLocation;
 
   @override
   State<SufraApp> createState() => _SufraAppState();
@@ -32,11 +46,27 @@ class SufraApp extends StatefulWidget {
 class _SufraAppState extends State<SufraApp> {
   final ValueNotifier<Locale> _locale = ValueNotifier(const Locale('ar'));
   final ValueNotifier<int> _cartCount = ValueNotifier(0);
+  late final OnboardingStore _onboardingStore;
+  late final OnboardingGate _onboardingGate;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _onboardingStore = widget.onboardingStore ?? InMemoryOnboardingStore();
+    _onboardingGate = OnboardingGate(_onboardingStore.seen);
+    _router = createAppRouter(
+      onboardingStore: _onboardingStore,
+      onboardingGate: _onboardingGate,
+      initialLocation: widget.initialLocation,
+    );
+  }
 
   @override
   void dispose() {
     _locale.dispose();
     _cartCount.dispose();
+    _router.dispose();
     super.dispose();
   }
 
@@ -51,7 +81,7 @@ class _SufraAppState extends State<SufraApp> {
           child: MaterialApp.router(
             title: 'سفرة / Sufra',
             theme: AppTheme.light,
-            routerConfig: appRouter,
+            routerConfig: _router,
             builder: (context, child) => Directionality(
               textDirection: AppLocaleController.directionOf(context),
               child: child!,

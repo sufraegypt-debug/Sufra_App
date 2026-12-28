@@ -6,6 +6,15 @@ abstract final class AppAssets {
   static const String brandLogo = 'assets/brand/logoo.svg';
   static const String brandIcon = 'assets/brand/icon-512.png';
 
+  static const String onboardingCategory =
+      'assets/illustrations/onboarding_category.svg';
+  static const String onboardingCustomise =
+      'assets/illustrations/onboarding_customise.svg';
+  static const String onboardingWallet =
+      'assets/illustrations/onboarding_wallet.svg';
+  static const String onboardingWeekly =
+      'assets/illustrations/onboarding_weekly.svg';
+
   static const String iconMeal = 'assets/icons/Meal.svg';
   static const String iconWallet = 'assets/icons/SufraWallet.svg';
   static const String iconBox = 'assets/icons/Box.svg';
