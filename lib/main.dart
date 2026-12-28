@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/theme/app_theme.dart';
+
 void main() {
   runApp(const SufraApp());
 }
@@ -12,6 +14,7 @@ class SufraApp extends StatelessWidget {
     return MaterialApp(
       title: 'سفرة / Sufra',
       locale: const Locale('ar'),
+      theme: AppTheme.light,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child!,
