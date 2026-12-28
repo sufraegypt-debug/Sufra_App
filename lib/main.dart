@@ -16,16 +16,22 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sessionStore = PrefsSessionStore();
   await sessionStore.init();
-  final onboardingStore = PrefsOnboardingStore();
-  await onboardingStore.init();
+  final tokenStore = SecureTokenStore();
+  final hasToken = (await tokenStore.read())?.isNotEmpty == true;
+  final OnboardingStore onboardingStore;
+  if (hasToken) {
+    final prefsOnboarding = PrefsOnboardingStore();
+    await prefsOnboarding.init();
+    onboardingStore = prefsOnboarding;
+  } else {
+    // Show onboarding on every launch until the user is logged in.
+    onboardingStore = InMemoryOnboardingStore();
+  }
   final api = ApiClient(
-    tokenStore: SecureTokenStore(),
+    tokenStore: tokenStore,
     sessionStore: sessionStore,
   );
-  runApp(SufraApp(
-    api: api,
-    onboardingStore: onboardingStore,
-  ));
+  runApp(SufraApp(api: api, onboardingStore: onboardingStore));
 }
 
 class SufraApp extends StatefulWidget {
@@ -54,6 +60,7 @@ class _SufraAppState extends State<SufraApp> {
   @override
   void initState() {
     super.initState();
+
     _onboardingStore = widget.onboardingStore ?? InMemoryOnboardingStore();
     _onboardingGate = OnboardingGate(_onboardingStore.seen);
     _router = createAppRouter(
